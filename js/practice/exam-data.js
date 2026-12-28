@@ -5,6 +5,8 @@
 // 畫面（設定／作答／成績）一律在 js/pages/exam.js。
 // ============================================================
 
+import { questionTextIssue } from '../core/question-text.js';
+
 export const REAL_URL = 'data/questions/real.json';
 export const YEARS = [113, 114];
 export const PAPERS = ['E1', 'E2', 'E3', 'E4', 'N1', 'N2', 'N3', 'N4'];
@@ -15,6 +17,8 @@ export const MINI_QUIZ_SIZE = 15;
 // 剔除原因（全部視為「OCR 品質」問題，成績頁要顯示計數）
 export const DROP_REASONS = {
   'no-stem': '題幹缺失',
+  'missing-question-target': '題幹缺少作答位置，待來源核對',
+  'invalid-question-markup': '題目標記不完整，待來源核對',
   'no-answer': '無標準答案',
   'answer-missing': '正解不在選項中',
   'no-option-text': '選項文字全缺',
@@ -83,6 +87,8 @@ export function dropReason(q) {
   if (opts.length && texts.every((t) => !String(t ?? '').trim())) return 'no-option-text';
   // 4.2.0 修復（debug sweep）：部分選項文字空白＝畫面出現只有字母的空按鈕（甚至正解恰為空鈕）
   if (opts.some((o, i) => !String(texts[i] ?? '').trim())) return 'option-blank';
+  const issue = questionTextIssue(q.stem, { requireTarget: q.section === '詞彙題' });
+  if (issue) return issue;
   return null;
 }
 

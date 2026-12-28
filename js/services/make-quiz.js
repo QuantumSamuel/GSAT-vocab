@@ -1,8 +1,9 @@
-﻿// 貼文字→克漏字（7.4.0 第一段，2026-11-24）
+// 貼文字→克漏字（7.4.0 第一段，2026-11-24）
 //
 // 純邏輯：從使用者貼上的文章挑出「字庫內、指定等級範圍」的字，挖空成四選一。
 // 答案永遠是原文裡的那個字；干擾項取同詞性、同等級附近的其他字，答案可重現、可驗證。
 // 不呼叫 AI、不連網路。
+import { captureOwner, getOwnerId, scopedStorageKey } from './owner-context.js';
 
 const STOP = new Set(['the', 'a', 'an', 'to', 'of', 'and', 'or', 'in', 'on', 'at', 'for', 'with', 'is', 'are', 'was', 'were', 'be', 'been', 'it', 'its', 'this', 'that', 'these', 'those', 'as', 'by', 'from', 'but', 'not', 'so', 'if', 'than', 'then', 'there', 'their', 'they', 'we', 'you', 'he', 'she', 'i']);
 
@@ -104,18 +105,25 @@ export function buildCloze(text, { words = [], minLv = 1, maxLv = 6, maxItems = 
 }
 
 // ---- 本機題庫（只存本機、不上雲） ----
+// R7-01：7.8.0 起依 owner 分區（'vocab2_custom_bank:<ownerId>'）；沒有後綴的舊資料
+// 保留不刪、不自動歸給目前登入者，也不出現在新分區。
 export const BANK_KEY = 'vocab2_custom_bank';
 export const BANK_MAX = 50;
 
+function bankKey(owner = getOwnerId()) {
+  return scopedStorageKey(BANK_KEY, owner);
+}
+
 export function readBank() {
   try {
-    const raw = JSON.parse(localStorage.getItem(BANK_KEY) || '[]');
+    const raw = JSON.parse(localStorage.getItem(bankKey()) || '[]');
     if (!Array.isArray(raw)) return [];
     return raw.filter((x) => x && Array.isArray(x.items) && x.items.length);
   } catch { return []; }
 }
 
 export function saveBankEntry(entry) {
+  const owner = captureOwner();
   const list = readBank();
   const rec = {
     id: 'bank-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
@@ -124,13 +132,16 @@ export function saveBankEntry(entry) {
     items: (entry.items || []).slice(0, 50),
   };
   const next = [rec, ...list].slice(0, BANK_MAX);
-  localStorage.setItem(BANK_KEY, JSON.stringify(next));
+  owner.assertActive();
+  localStorage.setItem(bankKey(owner.ownerId), JSON.stringify(next));
   return rec;
 }
 
 export function deleteBankEntry(id) {
+  const owner = captureOwner();
   const next = readBank().filter((x) => x.id !== id);
-  localStorage.setItem(BANK_KEY, JSON.stringify(next));
+  owner.assertActive();
+  localStorage.setItem(bankKey(owner.ownerId), JSON.stringify(next));
   return next.length;
 }
 

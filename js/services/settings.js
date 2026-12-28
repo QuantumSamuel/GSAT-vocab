@@ -5,6 +5,7 @@
 // ============================================================
 
 import { emit } from '../core/eventbus.js';
+import { captureOwner, getOwnerId, scopedStorageKey } from './owner-context.js';
 const KEY_MODE = 'vocab2_mode';     // 'light' | 'dark'
 const KEY_ACCENT = 'vocab2_accent'; // 'blue' | 'orange' | 'green' | 'pink' | 'gray'
 const KEY_FONTSIZE = 'vocab2_font'; // 's' | 'm' | 'l'
@@ -248,21 +249,34 @@ const KEY_PRESETS = 'vocab2_presets';
 export const PRESET_MAX = 12;
 export const PRESET_NAME_MAX = 24;
 
+// R7-01：7.8.0 起 Preset 依 owner 分區（'vocab2_presets:<ownerId>'）；沒有後綴的
+// 舊資料保留不刪、不自動歸給目前登入者。同步快照讀到的也只會是當前帳戶的分區。
+function presetsKey(owner = getOwnerId()) {
+  return scopedStorageKey(KEY_PRESETS, owner);
+}
+
 function readPresets() {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY_PRESETS) || '[]');
+    const raw = JSON.parse(localStorage.getItem(presetsKey()) || '[]');
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((x) => x && typeof x.name === 'string' && x.values && typeof x.values === 'object')
-      .map((x) => ({ name: String(x.name).slice(0, PRESET_NAME_MAX), savedAt: typeof x.savedAt === 'string' ? x.savedAt : '', values: {
-        algorithm: x.values.algorithm === 'fsrs6' ? 'fsrs6' : 'fixed',
-        retention: Number.isFinite(Number(x.values.retention)) ? Number(x.values.retention) : 0.9,
-        strength: typeof x.values.strength === 'string' ? x.values.strength : 'standard',
-      }, createdAt: x.createdAt || null }));
+      .map((x) => {
+        // 7.4.0 起存四項（含每日新字上限）；缺此欄位的舊 Preset 記為 null，
+        // 套用時不覆寫使用者目前上限，也不把目前上限當成舊值寫回。
+        const rawLimit = Number(x.values.dailyNewLimit);
+        const hasLimit = x.values.dailyNewLimit !== undefined && x.values.dailyNewLimit !== null && Number.isFinite(rawLimit);
+        return { name: String(x.name).slice(0, PRESET_NAME_MAX), savedAt: typeof x.savedAt === 'string' ? x.savedAt : '', values: {
+          algorithm: x.values.algorithm === 'fsrs6' ? 'fsrs6' : 'fixed',
+          retention: Number.isFinite(Number(x.values.retention)) ? Number(x.values.retention) : 0.9,
+          strength: typeof x.values.strength === 'string' ? x.values.strength : 'standard',
+          dailyNewLimit: hasLimit ? Math.min(Math.max(Math.round(rawLimit), 0), NEW_LIMIT_MAX) : null,
+        }, createdAt: x.createdAt || null };
+      });
   } catch { return []; }
 }
-function writePresets(list) {
-  localStorage.setItem(KEY_PRESETS, JSON.stringify(list.slice(0, PRESET_MAX)));
+function writePresets(list, owner = getOwnerId()) {
+  localStorage.setItem(presetsKey(owner), JSON.stringify(list.slice(0, PRESET_MAX)));
 }
 
 export function getPresets() { return readPresets(); }
@@ -273,6 +287,7 @@ export function currentPresetValues() {
 
 // 以「目前設定」建立一組 preset；同名視為更新
 export function savePreset(name) {
+  const owner = captureOwner();
   const n = String(name || '').trim().slice(0, PRESET_NAME_MAX);
   const savedAt = new Date().toISOString(); // 7.4.0：雲端合併時用來判斷新舊
   // 7.2.0：錯誤以代碼回傳，頁面自己給固定文案（error-display-baseline 只允許三處顯示原始訊息）
@@ -285,14 +300,20 @@ export function savePreset(name) {
     if (list.length >= PRESET_MAX) return { ok: false, code: 'LIMIT_REACHED', list: getPresets() };
     list.push({ name: n, values, createdAt: savedAt, savedAt });
   }
-  writePresets(list);
+  owner.assertActive();
+  writePresets(list, owner.ownerId);
   emit('settings:presets-changed', { reason: 'save' });
   return { ok: true, list: getPresets() };
 }
 
 export function deletePreset(name) {
+  const owner = captureOwner();
   const n = String(name || '').trim();
-  writePresets(readPresets().filter((x) => x.name !== n));
+  const before = readPresets();
+  const after = before.filter((x) => x.name !== n);
+  owner.assertActive();
+  writePresets(after, owner.ownerId);
+  if (after.length !== before.length) emit('settings:presets-changed', { reason: 'delete' });
   return getPresets();
 }
 
@@ -302,6 +323,8 @@ export function applyPreset(name) {
   setSrsAlgorithm(p.values.algorithm);
   setFsrsRetention(p.values.retention);
   setReviewStrength(p.values.strength);
+  // 舊 Preset 沒有第四項：保留目前上限，不擅自重設。
+  if (p.values.dailyNewLimit !== null && p.values.dailyNewLimit !== undefined) setDailyNewLimit(p.values.dailyNewLimit);
   return { ok: true, values: p.values };
 }
 
@@ -310,6 +333,7 @@ export function applyPreset(name) {
 export function mergePresetsFromCloud(incoming) {
   const list = Array.isArray(incoming) ? incoming : [];
   if (!list.length) return 0;
+  const owner = captureOwner();
   const cur = readPresets();
   const byName = new Map(cur.map((p) => [String(p.name).toLowerCase(), p]));
   let added = 0;
@@ -325,7 +349,8 @@ export function mergePresetsFromCloud(incoming) {
     added += 1;
   }
   if (added) {
-    writePresets(cur.slice(0, PRESET_MAX));
+    owner.assertActive();
+    writePresets(cur.slice(0, PRESET_MAX), owner.ownerId);
     emit('settings:presets-changed', { reason: 'merge', added });
   }
   return added;

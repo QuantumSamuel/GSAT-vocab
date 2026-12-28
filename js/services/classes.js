@@ -247,7 +247,7 @@ async function rpc(name, body) {
   });
   if (!res.ok) return { ok: false, code: 'HTTP_' + res.status };
   const rows = await res.json();
-  return { ok: true, rows: Array.isArray(rows) ? rows : [] };
+  return { ok: true, rows: Array.isArray(rows) ? rows : [], value: rows };
 }
 
 // 老師限定：暱稱 + email
@@ -270,6 +270,18 @@ export async function classLeaderboard(classId) {
       score: Number(x.score) || 0,
     })),
   };
+}
+
+// 老師限定：開關個人排行（預設關，需老師明確開啟）
+export async function classSetLeaderboard(classId, enabled) {
+  const r = await rpc('class_set_leaderboard', { p_class_id: classId, p_enabled: Boolean(enabled) });
+  if (!r.ok) return r;
+  // JSONB-returning RPCs return one object; table-returning RPCs return arrays.
+  const row = r.value;
+  if (!row || Array.isArray(row) || typeof row !== 'object') return { ok: false, code: 'INVALID_RESPONSE' };
+  if (row.ok !== true) return { ok: false, code: row.reason || 'FORBIDDEN' };
+  if (typeof row.enabled !== 'boolean') return { ok: false, code: 'INVALID_RESPONSE' };
+  return { ok: true, enabled: row.enabled };
 }
 
 export function formatContacts(rows) {

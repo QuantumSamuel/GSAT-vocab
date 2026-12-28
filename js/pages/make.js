@@ -2,6 +2,7 @@
 //
 // 權限：Pro 限定（teacher 角色待 7.5 P1 建立後再加）。
 // 不上雲：題庫只存本機 localStorage，介面明示「僅供個人練習」。
+import { maskAnswerText, renderQuestionText } from '../core/question-text.js';
 import { el, escapeHtml } from '../core/ui.js';
 import { proGateStatus } from '../services/pro-gate.js';
 import { proStatus } from '../services/pro-api.js';
@@ -10,9 +11,20 @@ import { buildCloze, readBank, saveBankEntry, deleteBankEntry, checkAnswer, prog
 import { extractQuestions } from '../services/extract-quiz.js';
 import { extractPdfText } from '../services/pdf-text.js';
 import { ocrPdfFile, OCR_PAGE_LIMIT } from '../services/ocr.js';
+import { capturePage } from '../services/owner-guard.js';
+
+let makeRenderGeneration = 0;
 
 export async function renderMake(main) {
+  // Cold-login redraws and late PDF/OCR responses must not replace a newer page or owner.
+  const generation = ++makeRenderGeneration;
+  const owner = capturePage();
+  const route = globalThis.location?.hash;
+  const active = () => generation === makeRenderGeneration && owner.active()
+    && globalThis.location?.hash === route && main.isConnected;
+  main.replaceChildren(el('<p class="muted" role="status">載入中…</p>'));
   const gate = await proGateStatus('make_quiz', proStatus);
+  if (!active()) return;
   if (gate.state !== 'available') {
     main.replaceChildren(el(`
       <section class="page make-page">
@@ -28,6 +40,7 @@ export async function renderMake(main) {
   }
 
   const words = await loadWords();
+  if (!active()) return;
   let pending = [];
 
   main.replaceChildren(el(`
@@ -64,6 +77,7 @@ export async function renderMake(main) {
     const host = main.querySelector('#bank-practice');
     let idx = 0; let right = 0;
     const drawStep = () => {
+      if (!active() || !host.isConnected) return;
       const p = progressOf(entry.items.length, idx);
       if (p.done) {
         host.innerHTML = '<p><strong>' + escapeHtml(entry.title) + '</strong>：' + entry.items.length + ' 題，答對 ' + right + ' 題。</p>'
@@ -73,10 +87,11 @@ export async function renderMake(main) {
       }
       const it = entry.items[idx];
       host.innerHTML = '<p class="muted small">' + escapeHtml(entry.title) + '　第 ' + (p.index + 1) + ' / ' + p.total + ' 題</p>'
-        + '<p>' + escapeHtml(it.sentence.replace(new RegExp(it.word, 'i'), '______')) + '</p>'
+        + '<p>' + renderQuestionText(maskAnswerText(it.sentence, it.word)) + '</p>'
         + '<div class="row-inline">' + it.options.map((o) => '<button class="btn opt" type="button" data-o="' + escapeHtml(o) + '">' + escapeHtml(o) + '</button>').join('') + '</div>'
         + '<p class="muted small" id="bank-fb" aria-live="polite"></p>';
       host.querySelectorAll('.opt').forEach((btn) => btn.addEventListener('click', () => {
+        if (!active() || !host.isConnected) return;
         const res = checkAnswer(it, btn.dataset.o);
         if (res.correct) right += 1;
         const fb = host.querySelector('#bank-fb');
@@ -101,16 +116,19 @@ export async function renderMake(main) {
         <button class="btn subtle bank-del" type="button" data-id="${escapeHtml(b.id)}">刪除</button>
       </div>`).join('');
     box.querySelectorAll('.bank-del').forEach((b) => b.addEventListener('click', () => {
+      if (!active()) return;
       deleteBankEntry(b.dataset.id);
       drawBank();
     }));
     box.querySelectorAll('.bank-play').forEach((b) => b.addEventListener('click', () => {
+      if (!active()) return;
       const entry = readBank().find((x) => x.id === b.dataset.id);
       if (entry) startPractice(entry);
     }));
   };
 
   main.querySelector('#make-run').addEventListener('click', () => {
+    if (!active()) return;
     const text = main.querySelector('#make-text').value;
     const minLv = Number(main.querySelector('#make-min').value) || 1;
     const maxLv = Number(main.querySelector('#make-max').value) || 6;
@@ -127,7 +145,7 @@ export async function renderMake(main) {
     note.textContent = `產生 ${r.items.length} 題（字庫內符合條件的字有 ${r.skipped.wordsInRange} 個）`;
     preview.innerHTML = r.items.map((it, i) => `
       <div class="cloze-item">
-        <p><strong>${i + 1}.</strong> ${escapeHtml(it.sentence.replace(new RegExp(it.word, 'i'), '______'))}</p>
+        <p><strong>${i + 1}.</strong> ${renderQuestionText(maskAnswerText(it.sentence, it.word))}</p>
         <p class="muted small">選項：${it.options.map((o) => escapeHtml(o)).join('　')}</p>
         <p class="muted small">答案：${escapeHtml(it.answer)}</p>
       </div>`).join('');
@@ -135,12 +153,15 @@ export async function renderMake(main) {
   });
 
   main.querySelector('#make-pdf')?.addEventListener('change', async (ev) => {
+    if (!active()) return;
     const file = ev.target.files && ev.target.files[0];
     if (!file) return;
     note.textContent = '讀取 PDF…';
     try {
       const buf = await file.arrayBuffer();
+      if (!active()) return;
       const r = await extractPdfText(new Uint8Array(buf));
+      if (!active()) return;
       if (r.reasons.includes('NOT_A_PDF')) { note.textContent = '這不是 PDF 檔。'; return; }
       if (r.scanned) {
         note.innerHTML = '';
@@ -149,16 +170,19 @@ export async function renderMake(main) {
         btn.type = 'button';
         btn.textContent = '這個 PDF 沒有文字層 → 用離線 OCR 取字（較慢）';
         btn.addEventListener('click', async () => {
+          if (!active()) return;
           btn.disabled = true;
           note.textContent = 'OCR 進行中（最多 ' + OCR_PAGE_LIMIT + ' 頁，可能要一兩分鐘）…';
           try {
-            const o = await ocrPdfFile(file, { onProgress: (m) => { if (m?.status) note.textContent = 'OCR：' + m.status + (m.progress ? ' ' + Math.round(m.progress * 100) + '%' : ''); } });
+            const o = await ocrPdfFile(file, { onProgress: (m) => { if (active() && m?.status) note.textContent = 'OCR：' + m.status + (m.progress ? ' ' + Math.round(m.progress * 100) + '%' : ''); } });
+            if (!active()) return;
             main.querySelector('#make-text').value = o.text;
             note.textContent = 'OCR 完成：' + o.pages + ' 頁、平均信心 ' + o.avgConfidence
               + (o.needsReview ? '（分數偏低，請逐句人工核對）' : '（仍請抽樣核對）')
               + (o.truncated ? '；檔案共 ' + o.totalPages + ' 頁，只處理前 ' + o.pages + ' 頁' : '')
               + '。OCR 結果只算候選，未經你核可前不會進題庫。';
           } catch (err) {
+            if (!active()) return;
             note.textContent = 'OCR 失敗：' + (err && err.message ? err.message : '未知錯誤');
           } finally {
             ev.target.value = '';
@@ -170,6 +194,7 @@ export async function renderMake(main) {
       main.querySelector('#make-text').value = r.text;
       note.textContent = '已取字 ' + r.text.length + ' 字（' + r.pages + ' 頁、' + r.streams + ' 個資料流）。版面複雜時請自行校正段落。';
     } catch (err) {
+      if (!active()) return;
       note.textContent = 'PDF 解析失敗：' + (err && err.message ? err.message : '未知錯誤');
     } finally {
       ev.target.value = '';
@@ -177,6 +202,7 @@ export async function renderMake(main) {
   });
 
   main.querySelector('#make-extract')?.addEventListener('click', () => {
+    if (!active()) return;
     const text = main.querySelector('#make-text').value;
     const r = extractQuestions(text);
     if (!r.items.length && !r.needsAnswer.length) {
@@ -197,6 +223,7 @@ export async function renderMake(main) {
   });
 
   main.querySelector('#make-save').addEventListener('click', () => {
+    if (!active()) return;
     if (!pending.length) return;
     const title = main.querySelector('#make-title').value || '自製題組';
     saveBankEntry({ title, items: pending });

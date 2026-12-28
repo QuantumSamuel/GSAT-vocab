@@ -22,6 +22,7 @@ import { archiveQuestions, archiveScopeCount, archiveYears, archiveYearFilter, F
 import { proGateStatus } from '../services/pro-gate.js';
 import { proStatus } from '../services/pro-api.js';
 import { mountProGateCard } from '../services/pro-gate-dom.js';
+import { renderQuestionText } from '../core/question-text.js';
 
 // 5.2 考古題：屆次範圍三選一（全部／近 10 屆／105 屆起）、抽題數（10/20/40/全部）
 const ARCHIVE_SCOPES = [
@@ -103,6 +104,14 @@ export function startMistakeRetryWith(payload, mainEl) {
 function startMistakeRetry(main, retry) {
   pendingRetry = null;
   const base = retry.run || {};
+  const originalQuestions = Array.isArray(base.questions) ? base.questions : [];
+  const questions = originalQuestions.filter(isUsable);
+  if (!questions.length) {
+    void endRunSession(run).catch(() => {});
+    run = null;
+    main.replaceChildren(el('<section class="card"><h2>題目暫時無法重考</h2><p role="status">這些題目的資料尚未完整，暫時無法重考。原錯題紀錄仍保留。</p><a class="btn" href="#/mistakes">返回錯題本</a></section>'));
+    return;
+  }
   // bank 決定作答頁的題型標籤與錯題記錄的來源別（real／ai）；錯題本分頁已帶著，
   // 帶不動就依題目的 paper 猜（AI 卷的 paper 是 A1/B1/V1，真題卷是 E1…N4）。
   const bank = base.bank || (base.meta?.sourceType === 'ai' ? 'ai' : 'real');
@@ -110,6 +119,8 @@ function startMistakeRetry(main, retry) {
   void endRunSession(run).catch(() => {});
   run = {
     ...base,
+    questions,
+    unavailableRetryCount: originalQuestions.length - questions.length,
     mode: 'mistake-retry',
     bank,
     idx: 0,
@@ -482,9 +493,7 @@ function blankTextHtml(value, numbers, current = null) {
     const match = candidates[0], at = match.index + match[1].length;
     text = text.slice(0, at) + '[' + n + ']' + text.slice(match.index + match[0].length);
   }
-  return escapeHtml(text).replace(/\[(\d{1,2})\]/g, (marker, n) => numbers.has(n)
-    ? '<strong class="question-gap' + (current != null && Number(n) === Number(current) ? ' passage-blank' : '') + '">[' + n + ']</strong>'
-    : marker);
+  return renderQuestionText(text, { numbers, current });
 }
 
 function renderQuestion(main) {
@@ -510,7 +519,8 @@ function renderQuestion(main) {
   const opts = Array.isArray(q.options) ? q.options : [];
   const texts = Array.isArray(q.option_texts) ? q.option_texts : [];
   const isBank = q.option_pool === 'cloze-bank';
-  const maybe = Array.isArray(q.maybe) ? q.maybe : [];
+  const maybe = Array.isArray(q.maybe) ? [...q.maybe] : [];
+  if (run.unavailableRetryCount) maybe.push('另有 ' + run.unavailableRetryCount + ' 題資料待核對，原錯題仍保留');
 
   // 5.2：考古題的段落型題目（綜合測驗／文意選填／篇章結構／閱讀）把「當前這格」強調出來，
   // 與 selection.js 的克漏字／文意選填一致（比照其 renderCloze 的 .passage-blank 規則）。
@@ -531,7 +541,7 @@ function renderQuestion(main) {
     : legacyPassageHtml;
   const stemHtml = isBlankSection
     ? blankTextHtml(q.stem, new Set([String(q.qnum)].filter((n) => /^\d{1,2}$/.test(n))))
-    : escapeHtml(q.stem);
+    : renderQuestionText(q.stem, { numbers: q.section === '詞彙題' ? new Set([String(q.qnum)]) : new Set() });
   // 5.1.0（方案 b）考古題附圖：閱讀測驗有 13 題是圖表題，題幹要看圖才答得出來。
   // 圖檔已收入本機 data/questions/archive/figures/（檔名＝build 產出的 webp 檔名），
   // 不外連站方 → 離線也看得到，且站方改版不會讓本站的題變成壞圖。

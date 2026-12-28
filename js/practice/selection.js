@@ -41,6 +41,8 @@ import { findWordWithLemma, mountMiniCard, mountJoinPanel } from './word-card.js
 import { loadAiBank } from './ai-bank.js';
 import { archiveClozeGroups, archiveDiscourseItems, archiveSingleItems, loadArchiveBank } from './archive-bank.js';
 
+import { questionTextIssue, renderQuestionText } from '../core/question-text.js';
+
 const TYPES = ['single', 'cloze', 'discourse'];
 const TYPE_LABEL = { single: '單選', cloze: '克漏字', discourse: '文意選填' };
 const REAL_SECTION = { single: '詞彙題', cloze: '綜合測驗', discourse: '文意選填' };
@@ -91,7 +93,7 @@ const letterIdx = (a) => 'ABCDEFGHIJ'.indexOf(String(a || ''));
 // 單選：{ q, options[], answer:index, explanation|null, src:'self-made'|'real'|'ai', srcText }
 function realSingle(questions) {
   return questions
-    .filter((q) => q.section === '詞彙題' && q.stem && (q.option_texts || []).length >= 2 && letterIdx(q.answer) >= 0)
+    .filter((q) => q.section === '詞彙題' && q.stem && (q.option_texts || []).length >= 2 && letterIdx(q.answer) >= 0 && !questionTextIssue(q.stem, { requireTarget: true }))
     .map((q) => ({
       q: q.stem,
       options: q.option_texts,
@@ -105,7 +107,7 @@ function realSingle(questions) {
 }
 function aiSingle(questions) {
   return questions
-    .filter((q) => q.section === '詞彙題' && q.stem && (q.option_texts || []).length >= 2 && letterIdx(q.answer) >= 0)
+    .filter((q) => q.section === '詞彙題' && q.stem && (q.option_texts || []).length >= 2 && letterIdx(q.answer) >= 0 && !questionTextIssue(q.stem, { requireTarget: true }))
     .map((q) => ({
       q: q.stem,
       options: q.option_texts,
@@ -332,6 +334,7 @@ export async function renderSelection(main, subtypeLabel = '選擇') {
   let counts = { 'self-made': 0, real: 0, ai: null, archive: null };
   const asyncFailed = new Set();
   let loadErr = '';
+  let unavailableReal = 0;
   try {
     // self／real 沿用 4.3.1 以來的 blocking 載入（畫面要靠它們的題數決定預設勾選）；
     // AI 題庫與考古題改非阻塞（5.0／5.2 紅線：不得在進頁面路徑新增 blocking fetch），
@@ -343,6 +346,7 @@ export async function renderSelection(main, subtypeLabel = '選擇') {
     if (self) counts['self-made'] = type === 'single' ? self.single.length : (type === 'cloze' ? self.cloze.length : self.discourse.length);
     if (real) {
       const hit = real.questions.filter((q) => q.section === REAL_SECTION[type]);
+      if (type === 'single') unavailableReal = hit.filter(q => questionTextIssue(q.stem, { requireTarget: true })).length;
       counts.real = type === 'cloze'
         ? toClozeGroups(hit.filter((q) => q.paper?.startsWith('E')), 'real').length
         : type === 'discourse' ? toDiscourseItems(hit, 'real').length : realSingle(hit).length;
@@ -371,6 +375,7 @@ export async function renderSelection(main, subtypeLabel = '選擇') {
     <section class="card">
       <h2>選擇・${TYPE_LABEL[type]}</h2>
       <p class="muted small">題型由練習首頁決定（${escapeHtml(TYPE_LABEL[type])}）；可複選題庫來源，系統會混合抽題，每題都會標示來源。</p>
+      ${unavailableReal ? `<p class="warning" role="status">歷屆詞彙題有 ${unavailableReal} 題資料尚未完整，暫不納入。其他來源仍可練習。</p>` : ""}
       <div class="settings-list" id="sel-settings">
         <div class="settings-row settings-row--stack">
           <div class="settings-row-title">
@@ -694,7 +699,7 @@ function renderSingle(main) {
   });
   shell.content.appendChild(el(`
     <div>
-      <div class="sel-head">${srcBadgeHtml(q)}<p class="tp-body">${escapeHtml(q.q)}</p></div>
+      <div class="sel-head">${srcBadgeHtml(q)}<p class="tp-body">${renderQuestionText(q.q, { numbers: new Set(q.qnum == null ? [] : [String(q.qnum)]) })}</p></div>
       <div id="sel-opts">
         ${q.options.map((o, i) => `<button class="sel-option" data-i="${i}">${String.fromCharCode(65 + i)}. ${escapeHtml(o)}</button>`).join('')}
       </div>

@@ -5,7 +5,7 @@
 // 隱私：只顯示暱稱，不收本名／email。
 import { el, escapeHtml } from '../core/ui.js';
 import { getUser, getProfile } from '../services/auth.js';
-import { createClass, listMyClasses, listMembers, joinClass, isValidCode, normalizeNickname, createAssignment, listAssignments, listMyAssignments, classStats, formatClassStats, rankClasses, formatRanking, classMemberContacts, classLeaderboard, formatContacts, formatLeaderboard } from '../services/classes.js';
+import { createClass, listMyClasses, listMembers, joinClass, isValidCode, normalizeNickname, createAssignment, listAssignments, listMyAssignments, classStats, formatClassStats, rankClasses, formatRanking, classMemberContacts, classLeaderboard, classSetLeaderboard, formatContacts, formatLeaderboard } from '../services/classes.js';
 
 export async function renderTeacher(main) {
   const user = getUser();
@@ -52,9 +52,11 @@ export async function renderTeacher(main) {
         <p class="muted small class-stats" data-id="${escapeHtml(c.id)}">載入班級統計…</p>
         <div class="row-inline">
           <button class="btn subtle contacts-toggle" type="button" data-id="${escapeHtml(c.id)}">顯示學生 email</button>
-          <button class="btn subtle board-toggle" type="button" data-id="${escapeHtml(c.id)}">個別排行（預設關）</button>
+          <label class="board-switch"><input class="board-toggle" type="checkbox" data-id="${escapeHtml(c.id)}" ${c.show_leaderboard ? 'checked' : ''}> 開放個別排行</label>
+          <button class="btn subtle board-view" type="button" data-id="${escapeHtml(c.id)}" ${c.show_leaderboard ? '' : 'disabled'}>查看排行</button>
         </div>
         <p class="muted small contacts-out" data-id="${escapeHtml(c.id)}" hidden></p>
+        <p class="muted small board-note" data-id="${escapeHtml(c.id)}" hidden></p>
         <p class="muted small board-out" data-id="${escapeHtml(c.id)}" hidden></p>
         <div class="assign-box" data-id="${escapeHtml(c.id)}">
           <div class="row-inline">
@@ -82,18 +84,48 @@ export async function renderTeacher(main) {
         cBtn.textContent = r.ok ? '隱藏學生 email' : '顯示學生 email';
         cOut.hidden = false;
         cOut.textContent = r.ok ? '成員聯絡：' + formatContacts(r.rows)
-          : (r.code === 'HTTP_404' ? '尚不可用：請先在資料庫套用 class-insights SQL（email 功能）' : '無法取得（' + r.code + '）');
+          : (r.code === 'HTTP_404' ? '尚不可用：請先在資料庫貼上 ALL-IN-ONE-7.8.sql（email 功能）' : '無法取得（' + r.code + '）');
       });
       const bOut = list.querySelector('.board-out[data-id="' + c.id + '"]');
-      const bBtn = list.querySelector('.board-toggle[data-id="' + c.id + '"]');
-      bBtn?.addEventListener('click', async () => {
-        if (!bOut.hidden) { bOut.hidden = true; return; }
-        bBtn.disabled = true;
+      const bNote = list.querySelector('.board-note[data-id="' + c.id + '"]');
+      const bToggle = list.querySelector('.board-toggle[data-id="' + c.id + '"]');
+      const bView = list.querySelector('.board-view[data-id="' + c.id + '"]');
+      const syncBoard = (on) => {
+        if (bToggle) bToggle.checked = on;
+        if (bView) { bView.disabled = !on; bView.textContent = '查看排行'; }
+        if (!on) {
+          bOut.hidden = true;
+          bNote.hidden = true;
+        }
+      };
+      syncBoard(Boolean(c.show_leaderboard));
+      bToggle?.addEventListener('change', async () => {
+        const want = bToggle.checked;
+        bToggle.disabled = true;
+        const r = await classSetLeaderboard(c.id, want);
+        bToggle.disabled = false;
+        if (!r.ok) {
+          syncBoard(!want);
+          bNote.hidden = false;
+          bNote.textContent = r.code === 'HTTP_404'
+            ? '尚不可用：請先在資料庫貼上 ALL-IN-ONE-7.8.sql（排行開關）'
+            : '無法變更（' + r.code + '）';
+          return;
+        }
+        syncBoard(r.enabled);
+        bNote.hidden = false;
+        bNote.textContent = r.enabled ? '已開放個別排行，按「查看排行」顯示' : '已關閉個別排行（學生端看不到）';
+      });
+      bView?.addEventListener('click', async () => {
+        if (!bToggle || !bToggle.checked) return;
+        if (!bOut.hidden) { bOut.hidden = true; bView.textContent = '查看排行'; return; }
+        bView.disabled = true;
         const r = await classLeaderboard(c.id);
-        bBtn.disabled = false;
+        bView.disabled = false;
         bOut.hidden = false;
+        bView.textContent = '隱藏排行';
         bOut.textContent = r.ok ? '個別排行：' + formatLeaderboard(r.rows)
-          : (r.code === 'HTTP_404' ? '尚不可用：請先在資料庫套用 class-insights SQL（排行功能）' : '無法取得（' + r.code + '）');
+          : (r.code === 'HTTP_404' ? '尚不可用：請先在資料庫貼上 ALL-IN-ONE-7.8.sql（排行功能）' : '無法取得（' + r.code + '）');
       });
       const sbox = list.querySelector('.class-stats[data-id="' + c.id + '"]');
       if (sbox) {

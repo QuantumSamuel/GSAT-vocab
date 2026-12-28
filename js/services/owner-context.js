@@ -54,6 +54,14 @@ export function getOwnerId() {
   return ownerId;
 }
 
+/**
+ * 本機分區儲存鍵：`baseKey:ownerId`。舊版沒有 owner 後綴的 baseKey 一律視為
+ * 「未認領舊資料」——保留不刪、不自動歸給目前登入者，也不出現在新分區。
+ */
+export function scopedStorageKey(baseKey, owner = getOwnerId()) {
+  return String(baseKey) + ':' + normalizeOwner(owner);
+}
+
 /** 目前捕捉到的 session 邊界序號。 */
 export function getOwnerGeneration() {
   return generation;

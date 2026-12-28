@@ -257,12 +257,13 @@ export async function renderSettings(main) {
   // 7.2.0：Preset 選項群組（Anki 借鑑）—— 存一組三個旋鈕、一鍵套用
   const presetList = page.querySelector('#preset-list');
   const presetNote = page.querySelector('#preset-note');
+  let paintLimit = null;
   const paintPresets = () => {
     if (!presetList) return;
     const list = getPresets();
     presetList.innerHTML = list.length
       ? list.map((x) => `<div class="preset-row" data-name="${String(x.name).replace(/"/g, '&quot;')}">
-          <span class="preset-label">${x.name}<small class="muted">（${x.values.algorithm === 'fsrs6' ? 'FSRS6' : '固定'}・${Math.round(x.values.retention * 100)}%・${x.values.strength}）</small></span>
+          <span class="preset-label">${x.name}<small class="muted">（${x.values.algorithm === 'fsrs6' ? 'FSRS6' : '固定'}・${Math.round(x.values.retention * 100)}%・${x.values.strength}・新字 ${x.values.dailyNewLimit === null ? '—' : (x.values.dailyNewLimit === 0 ? '不限' : x.values.dailyNewLimit)}）</small></span>
           <span class="preset-acts"><button class="btn subtle" data-act="apply" type="button">套用</button><button class="btn subtle" data-act="del" type="button">刪除</button></span>
         </div>`).join('')
       : '<p class="muted small">還沒有 preset。</p>';
@@ -274,6 +275,7 @@ export async function renderSettings(main) {
       limitInput.value = String(v);
       if (limitNote) limitNote.textContent = v === 0 ? '目前：不限（新字標多少給多少）' : '目前：每天最多 ' + v + ' 個新字（超過的排到兩天後）';
     };
+    paintLimit = show;
     show(getDailyNewLimit());
     page.querySelectorAll('#daily-limit-quick button').forEach((b) => b.addEventListener('click', () => {
       show(setDailyNewLimit(b.dataset.v));
@@ -307,6 +309,7 @@ export async function renderSettings(main) {
         applyPreset(name);
         paintStrength();
         paintFsrsRetention();
+        if (paintLimit) paintLimit(getDailyNewLimit());
         page.querySelectorAll('input[name="set-srs-algorithm"]').forEach((r) => { r.checked = r.value === getSrsAlgorithm(); });
         if (presetNote) presetNote.textContent = `已套用「${name}」`;
       } else {

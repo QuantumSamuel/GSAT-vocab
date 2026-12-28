@@ -7,7 +7,7 @@
 //   skipWaiting＋clients.claim 讓新 SW 立即接管，app.js 以 controllerchange 提示更新。
 // 登出清 owner 分片：帳戶資料在 IndexedDB（非本快取）；公開 APP_SHELL 保留。
 // ============================================================
-const VERSION = '7.7.7';
+const VERSION = '7.8.0';
 const CACHE = 'vocab2-' + VERSION;
 
 const APP_SHELL = [
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './css/style.css',
   './js/app.js',
   './js/core/ui.js',
+  './js/core/question-text.js',
   './js/core/router.js',
   './js/core/eventbus.js',
   './js/core/motion.js',
