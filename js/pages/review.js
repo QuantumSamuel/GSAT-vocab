@@ -134,7 +134,7 @@ async function renderOverview() {
 
   containerEl.replaceChildren(
     el(`<div><div class="task-head">
-        <h2>複習</h2>
+        <h1>今日複習</h1>
         <button class="btn subtle" id="btn-adjust" title="批量調整排程">調整</button>
       </div>
       <div class="srs-summary">
@@ -159,7 +159,7 @@ async function renderOverview() {
       ${schedOpen ? '<div class="sched-panel sched-scroll" id="sched-panel"></div>' : ''}</div>`));
 
   calContainerEl.replaceChildren(
-    el(`<div><h3>複習月曆</h3>
+    el(`<div><h2>複習月曆</h2>
       <div id="daily-cal"></div>
       <div id="daily-cal-preview"></div></div>`));
 
@@ -786,19 +786,21 @@ export async function renderReviewManage(main) {
   }).join('');
 
   main.replaceChildren(el(`
-    <div class="review-layout">
-      <section class="card review-main-card">
+    <div class="review-layout hub">
+      <section class="review-main-card hub-summary">
         <div id="review-daily-card"></div>
+      </section>
+      <section class="card hub-calendar">
         <div id="review-cal-card"></div>
-        <p class="muted small note-below">點日期，左側調整該日單字；改日期、移除立即生效。</p>
+        <p class="muted small note-below">選擇日期查看單字。更改日期或移除單字會立即生效。</p>
       </section>
       <section class="card list-card-wrap">
-        <div class="review-day-title">${escapeHtml(label)}要複習的單字（${listWords.length}）</div>
+        <h2 class="review-day-title">${escapeHtml(label)}要複習的單字（${listWords.length}）</h2>
         ${listWords.length ? `<div class="bulk-move">
             <input type="date" id="bulk-date" title="一鍵移動目標日期">
             <button class="btn primary" id="btn-bulk-move">一鍵移動全部</button>
           </div>` : ''}
-        ${listWords.length ? rows : '<p class="mgmt-empty">這天沒有排程。點右側月曆選擇其他日期。</p>'}
+        ${listWords.length ? rows : '<p class="mgmt-empty">這天沒有排程。可從月曆選擇其他日期。</p>'}
       </section>
       <section class="card unknown-card">
         ${marks.length === 0 ? `

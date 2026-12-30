@@ -162,3 +162,95 @@ html.dark .typing-prompt .ph,.typing-letters .lt.pending {color:var(--muted)}
   .cal-grid .cal-cell.has .cal-count {font-size:.84rem;overflow-wrap:anywhere}
   #app .card:has(.cal-grid) {padding-inline:10px}
 }
+
+/* Shared review and statistics workspace */
+#app .hub {
+  --pad:clamp(16px,2vw,24px);
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;
+  gap:16px;max-width:none;margin:0;line-height:1.55;
+  font-variant-numeric:tabular-nums;
+}
+#app .hub > * {min-width:0;order:0;margin:0}
+#app .hub > .card {padding:var(--pad);border-radius:20px;background:var(--surface)}
+.hub .hub-summary,.hub .st-full,.hub .unknown-card {grid-column:1/-1}
+.hub h1 {font-size:clamp(1.65em,3vw,2.25em);letter-spacing:-.03em;line-height:1.28;margin:0}
+#app .hub .card :is(h2,.review-day-title,.unknown-card h3),#app .hub .unknown-card>h3 {
+  font-size:1.08em;line-height:1.45;font-weight:650;margin:0 0 16px;color:var(--ink);
+}
+.hub .task-head {margin:0}
+.hub :is(.stat-tiles,.srs-summary) {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+  border:0;border-block:1px solid var(--border);border-radius:0;
+  padding:14px 0;margin:20px 0 0;background:transparent;overflow:visible;
+}
+.hub .srs-summary {margin-bottom:16px}
+.hub :is(.stat-tile,.srs-box) {
+  background:transparent;border:0;border-radius:0;min-width:0;
+  padding:8px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;
+}
+.hub .stat-tile:not(:nth-child(3n+1)),.hub .srs-box+.srs-box {border-left:1px solid var(--border)}
+.hub :is(.stat-tile-num,.srs-box .num,.tr-box .num,.bucket .n) {
+  font-size:clamp(1.35em,2.3vw,1.85em);font-weight:650;line-height:1.25;color:var(--ink);
+}
+.hub .srs-box .ring {width:2em;height:2em;margin:0}
+.hub .ring-fg {stroke:var(--h3-track)}
+.hub :is(.stat-tile-label,.srs-box .label,.tr-box .label) {margin-top:5px;font-size:.84em;color:var(--muted)}
+.hub .stat-tile-sub {opacity:1}
+.hub .srs-box-btn:hover {background:var(--surface-2)}
+.hub .stat-tile,.hub .srs-box {overflow-wrap:anywhere}
+.hub .finish,.hub .mgmt-empty {color:var(--muted);background:var(--surface-2);border-radius:14px;padding:16px;text-align:left;margin:0;font-size:.94em}
+.hub .note-tight,.hub .note-below {font-size:.84em;line-height:1.6;margin:12px 0 0}
+.hub .cal-grid {gap:4px}
+.hub .cal-cell {border-radius:11px}
+.hub .cal-cell.sel {box-shadow:inset 0 0 0 2px var(--ink)}
+.hub .cal-cell.today.has .cal-day {color:var(--bg)}
+.hub :is(.mgmt-row,.bulk-move,.due-group) {flex-wrap:wrap;gap:8px}
+.hub .mgmt-row .mgmt-word {white-space:normal;overflow-wrap:anywhere}
+.hub .mgmt-row input[type=date] {border-radius:10px;min-height:36px}
+.hub .table-scroll {overflow:auto}
+.hub .unknown-card table :is(td,th) {padding:12px 8px}
+.hub .buckets {gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.hub .bucket {min-width:0;padding:15px 4px;border:1px solid transparent;border-radius:14px;background:var(--surface-2);color:var(--ink)}
+.hub .bucket:is(.is-open,:hover) {background:var(--h3-butter)}
+.hub .bucket .t {font-size:.9em}
+.hub .bucket .bkt-sub {font-size:.78em;overflow-wrap:anywhere}
+.hub .heat {gap:4px}
+.hub .heat-body {flex:1;gap:3px;min-width:0}
+.hub .heat-col-wrap {flex:1;min-width:0}
+.hub .heat-col {grid-auto-rows:15px}
+.hub .heat-dow {padding-top:14px;margin:0}
+.hub .heat-dow span {height:15px;line-height:15px}
+.hub .heat-col .heat-cell {width:100%;height:15px}
+.hub .heat-month {white-space:nowrap;font-size:11px}
+.hub .load14-col--today .load14-bar {background:var(--h3-track);outline:1px solid var(--muted)}
+.hub .stat-label {width:32%;overflow-wrap:anywhere}
+.hub .tr-box {min-width:105px}
+@media(min-width:800px) {
+  #app .hub {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .hub .stat-tiles {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hub .stat-tile:nth-child(4) {border-left:1px solid var(--border)}
+}
+@media(max-width:799px) {
+  .hub .stat-tiles {row-gap:12px}
+  .hub .cal-grid {gap:2px}
+  .hub .mgmt-row .mgmt-word {flex-basis:100%}
+  .hub .load14,.hub .load14-x {gap:1px}
+}
+#app.guest-locked:has(.hub) > .hub {display:none}
+#app.guest-locked:has(.hub) .guest-lock {
+  position:relative;inset:auto;margin:clamp(24px,7vw,80px) auto;
+  max-width:480px;padding:clamp(24px,5vw,48px) 20px;border-radius:22px;
+  border:1px solid var(--border);background:var(--surface);
+}
+#app.guest-locked:has(.hub) .guest-lock svg {width:30px;height:30px;color:var(--ink);margin-bottom:18px}
+
+.hub .heat-col-wrap:last-child .heat-month {align-self:flex-end}
+.hub .bucket {text-align:center;align-items:center}
+.hub .heat-legend {flex-wrap:wrap}
+@media(max-width:400px) {
+  #app .hub > .card {padding:13px}
+  .hub .heat-body {gap:2px}
+  .hub .stat-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hub .stat-tile:nth-child(odd) {border-left:none}
+  .hub .stat-tile:nth-child(even) {border-left:1px solid var(--border)}
+}
