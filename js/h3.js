@@ -1,20 +1,18 @@
-// Keep the existing router and drawer as the source of page behavior.
-const bar = document.querySelector('.h3-nav');
+import { setMode, getMode } from './services/settings.js';
+
+const toggle = document.getElementById('appearance');
 const root = document.documentElement;
-function syncAccent() {
-  let custom = true;
-  try { custom = !!localStorage.getItem('vocab2_accent'); } catch {}
-  root.toggleAttribute('data-h3-default', !custom && root.dataset.accent === 'blue');
+function reflectMode() {
+  const dark = root.classList.contains('dark');
+  toggle.title = dark ? '切換至淺色模式' : '切換至深色模式';
+  toggle.setAttribute('aria-label', toggle.title);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#171715' : '#faf9f6';
+  const current = Array.from(document.querySelectorAll('input[name="set-mode"]')).find(el => el.value === getMode());
+  if (current) current.checked = true;
 }
-syncAccent();
-new MutationObserver(syncAccent).observe(root,{attributes:true,attributeFilter:['data-accent']});
-function syncNav() {
-  const path = location.hash.split('?')[0] || '#/';
-  const current = ['#/study','#/exam','#/typing','#/translate'].includes(path) ? '#/practice' : path;
-  for (const a of bar.querySelectorAll('a')) {
-    if (a.hash === current) a.setAttribute('aria-current','page');
-    else a.removeAttribute('aria-current');
-  }
-}
-syncNav();
-window.addEventListener('hashchange',syncNav);
+toggle.addEventListener('click', () => {
+  setMode(root.classList.contains('dark') ? 'light' : 'dark');
+  reflectMode();
+});
+new MutationObserver(reflectMode).observe(root,{attributes:true,attributeFilter:['data-mode']});
+reflectMode();

@@ -242,6 +242,8 @@ export async function render() {
     const href = a.getAttribute('href');
     const active = href === current || (href !== '#/' && current.startsWith(href + '/'));
     a.classList.toggle('active', active);
+    if (active) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   });
 
   // 5.1.2：把這次換頁記入 routeStack（見檔頭說明）。
@@ -391,6 +393,7 @@ function menuParts() {
   };
 }
 
+const wideMenu = window.matchMedia('(min-width: 1024px)');
 function setMenuOpen(open, { focus = false, restoreFocus = false } = {}) {
   const { fab, menu, overlay } = menuParts();
   if (!fab && !menu && !overlay) return;
@@ -402,8 +405,9 @@ function setMenuOpen(open, { focus = false, restoreFocus = false } = {}) {
   overlay?.classList.toggle('open', open);
   menu?.classList.toggle('open', open);
   if (menu) {
-    menu.setAttribute('aria-hidden', String(!open));
-    if (open) menu.removeAttribute('inert');
+    const visible = wideMenu.matches || open;
+    menu.setAttribute('aria-hidden', String(!visible));
+    if (visible) menu.removeAttribute('inert');
     else menu.setAttribute('inert', '');
   }
   if (focus && open) {
@@ -414,6 +418,7 @@ function setMenuOpen(open, { focus = false, restoreFocus = false } = {}) {
 }
 
 function initMenu() {
+  wideMenu.addEventListener('change', () => setMenuOpen(false));
   const fab = document.getElementById('menu-fab');
   const overlay = document.getElementById('menu-overlay');
   const menu = document.querySelector('.menu');

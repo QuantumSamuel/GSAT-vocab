@@ -11,8 +11,9 @@ const KEY_ACCENT = 'vocab2_accent'; // 'blue' | 'orange' | 'green' | 'pink' | 'g
 const KEY_FONTSIZE = 'vocab2_font'; // 's' | 'm' | 'l'
 const KEY_NEW_LIMIT = 'vocab2_daily_new_limit'; // 7.4.0：每天最多新增幾個新字（0＝不限，上限 50）
 
+// Retain the legacy blue key for synced preferences; its H3 palette is graphite.
 export const ACCENTS = [
-  { id: 'blue', name: '藍' },
+  { id: 'blue', name: '石墨' },
   { id: 'orange', name: '橘' },
   { id: 'green', name: '綠' },
   { id: 'pink', name: '粉' },
@@ -20,7 +21,7 @@ export const ACCENTS = [
 ];
 
 const ACCENT_DOTS = {
-  blue: '#4A6FA5', orange: '#B8722F', green: '#5A8A6A',
+  blue: '#262623', orange: '#B8722F', green: '#5A8A6A',
   pink: '#B06E85', gray: '#6B6F76',
 };
 
