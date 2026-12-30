@@ -155,3 +155,10 @@ html.dark .typing-prompt .ph,.typing-letters .lt.pending {color:var(--muted)}
   .home-layout:has(.home-cal.card-locked) .quick-grid {display:none}
   #app .home-hero {padding-block:18px 28px}
 }
+
+.cal-grid {grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-grid .cal-cell {min-width:0;min-height:44px;padding-inline:0}
+@media(max-width:420px) {
+  .cal-grid .cal-cell.has .cal-count {font-size:.84rem;overflow-wrap:anywhere}
+  #app .card:has(.cal-grid) {padding-inline:10px}
+}
