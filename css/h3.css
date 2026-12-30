@@ -254,3 +254,130 @@ html.dark .typing-prompt .ph,.typing-letters .lt.pending {color:var(--muted)}
   .hub .stat-tile:nth-child(odd) {border-left:none}
   .hub .stat-tile:nth-child(even) {border-left:1px solid var(--border)}
 }
+
+/* H3.4 / workflow: context, content, feedback, actions */
+#app {
+  --flow-pad:clamp(16px,2.3vw,28px);
+  --flow-gap:clamp(12px,1.5vw,20px);
+}
+#app .flow-title,#app .card:has(.setup-actions)>h2 {
+  font-size:clamp(1.65em,3vw,2.25em);line-height:1.25;font-weight:700;
+  margin:0 0 20px;letter-spacing:-.03em;color:var(--ink)
+}
+#app .card:has(>.flow-title),#app .card:has(>.practice-tree),
+#app .card:has(>.setup-actions),#app .card:has(>.q-shell),
+#app #practice-session,#app .completion-host {
+  padding:0;background:transparent;border:0;box-shadow:none;
+}
+#app .study-layout {gap:var(--flow-gap);max-width:none}
+#app .study-layout>* {min-width:0}
+#app .study-preview {padding:var(--flow-pad);border-color:var(--border)}
+#app .study-preview-num {font-size:2em;font-weight:650;letter-spacing:-.03em}
+#app :is(.practice-tree,.settings-list,.word-detail,.completion) {
+  border-radius:20px;background:var(--surface);border:1px solid var(--border);
+  padding:var(--flow-pad);min-width:0
+}
+#app .practice-tree .pt-card {border-radius:15px;min-width:0;padding:16px;background:var(--surface-2);border:1px solid transparent}
+#app .pt-card .pt-icon {background:var(--surface);color:var(--ink);border-radius:12px}
+#app .pt-card .pt-title {font-weight:650}
+#app .pt-card .pt-desc {color:var(--muted)}
+#app .pt-card:not(:disabled):is(:hover,:focus-visible) {border-color:var(--muted)}
+#app .settings-list .settings-row {padding-block:14px;gap:14px;min-width:0}
+#app .settings-list .section-divider {margin:0}
+#app .settings-list .settings-row-main {min-width:0;max-width:100%}
+#app .segmented {
+  padding:4px;background:var(--surface-2);border:0;border-radius:16px;
+  gap:3px;flex-wrap:wrap;max-width:100%;overflow:visible
+}
+#app .segmented label {
+  padding:10px 12px;border:0;min-height:40px;white-space:normal;
+  border-radius:12px;color:var(--muted);display:flex;justify-content:center;align-items:center
+}
+#app .segmented label:has(input:checked) {color:var(--ink);background:var(--h3-butter)}
+#app .segmented label:focus-within {outline:2px solid var(--ink);outline-offset:1px}
+#app :is(.setup-actions,.q-nav,.c-actions,.flow-head,.q-shell-head,.wb-toolbar) {
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+#app :is(.setup-actions,.q-nav,.c-actions) {
+  margin:16px 0 0;padding:14px 0 calc(12px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--border);justify-content:flex-end
+}
+#app :is(.setup-actions,.q-nav,.c-actions,.wb-toolbar,.grade-controls,.flow-head) .btn,
+#app :is(#btn-flip,#btn-toggle,#btn-next,#btn-prev,#mc-submit,#tz-check,#dc-submit) {
+  min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding-inline:18px
+}
+#app .btn[hidden],#app .q-shell [hidden],#app .controls.hidden,#app .btn.hidden {display:none}
+#app :is(.setup-actions,.q-nav) .primary {min-width:132px}
+#app .q-nav #qs-prev,#app .c-actions .subtle {margin-right:auto}
+#app .c-actions .primary {order:2}
+#app .q-shell {gap:var(--flow-gap)}
+#app .q-shell-head,#app .flow-head {padding:0 0 14px;border-bottom:1px solid var(--border);margin:0}
+#app .flow-head {justify-content:space-between}
+#app .flow-head .status {margin:0;flex:1;text-align:left}
+#app .q-shell-head .q-type,#app .flow-head .status {font-weight:650;font-size:1.04em;letter-spacing:0;color:var(--ink)}
+#app .q-progress-num {font-variant-numeric:tabular-nums;font-size:.94em}
+#app .q-progress-bar {min-width:50px;height:6px;background:var(--surface-3)}
+#app .q-progress-bar>span {background:var(--h3-track)}
+#app .q-content {min-width:0;overflow-wrap:anywhere;padding-block:6px;min-height:clamp(180px,28vh,340px)}
+#app :is(.sel-option,.match-card) {border-radius:16px;min-height:50px;line-height:1.55;font-size:1em}
+#app :is(.sel-option.picked,.match-card.selected):not(.f-wrong,.f-correct,.f-missed) {
+  background:var(--h3-butter);color:var(--ink);border-color:var(--h3-track);box-shadow:inset 0 0 0 1px var(--h3-track)
+}
+#app .q-feedback-row {margin:0}
+#app .q-feedback {flex:1;overflow-wrap:anywhere;font-size:.96em}
+#app .q-feedback:is(.ok,.bad):not(:empty) {padding:12px 16px;border-radius:14px;font-weight:600}
+#app .q-feedback.ok {background:var(--ok-soft)}
+#app .q-feedback.bad {background:var(--bad-soft)}
+#app .q-nav {margin-top:0}
+#app .q-nav:has(.result-action) #qs-next {display:none}
+#app :is(#practice-session,#review-daily-card) .flashcard {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  background:var(--surface);border:1px solid var(--border);margin:18px 0;
+  min-height:clamp(230px,36vh,440px);padding:var(--flow-pad);text-align:center
+}
+#app :is(#p-word,#r-word):not(.zh-full,.zh-brief) {font-size:clamp(1.85em,4vw,3.4em);line-height:1.25;max-width:100%}
+#app #practice-session .controls:has(#btn-toggle) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#app #practice-session .controls:has(#btn-plan) {border-top:1px solid var(--border);padding-top:14px;margin-top:16px}
+#app .review-layout:has(#r-card) > :is(.list-card-wrap,.unknown-card,.hub-calendar) {display:none}
+#app .wb-toolbar {margin:0 0 22px}
+#app .wb-toolbar #btn-import {margin-right:auto}
+#app .wb-card {border-radius:16px;padding:12px 16px;margin-block:8px;background:var(--surface);border:1px solid var(--border)}
+#app .wb-card-top {min-width:0}
+#app .wb-card .wb-name {overflow-wrap:anywhere}
+#app .search-row:has(#lookup-input) {gap:10px;margin-bottom:20px}
+#app #lookup-input {min-width:0;border-radius:24px;background:var(--surface);min-height:48px;padding-inline:18px;font-size:16px}
+#app :is(button,a,input,select):focus-visible {outline:2px solid var(--ink);outline-offset:3px}
+@media(min-width:900px) {
+  #app .study-layout {grid-template-columns:minmax(0,1.75fr) minmax(220px,1fr)}
+}
+@media(max-width:899px) {
+  #app .study-layout {grid-template-columns:minmax(0,1fr)}
+  #app .study-preview {position:static}
+  #app .settings-list .settings-row:not(.hidden) {flex-direction:column;align-items:stretch}
+  #app .settings-list .settings-row-main {justify-content:flex-start;flex-wrap:wrap}
+  #app .settings-list .segmented {width:100%}
+  #app .settings-list .segmented label {flex:1 1 auto}
+}
+@media(max-width:620px) {
+  #app .setup-actions .primary {width:100%}
+  #app .q-shell-head .q-progress-bar {order:5;flex-basis:100%}
+  #app .q-shell-head .btn-quit {padding-inline:4px}
+  #app .q-nav .btn,#app #practice-session .controls .btn {padding-inline:7px;min-width:0}
+  #app .q-nav .btn {flex:1}
+  #app #practice-session .controls:has(#btn-toggle) {gap:5px}
+  #app :is(#btn-prev,#btn-next) svg {display:none}
+  #app .wb-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .wb-toolbar .btn {margin:0!important;padding:9px 6px;white-space:normal}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #app :is(.btn,.pt-card,.sel-option,.match-card,.segmented label) {
+    transition:background-color .16s,border-color .16s,box-shadow .16s,transform .12s
+  }
+  #app :is(.btn,.sel-option,.match-card):not(:disabled):active {transform:scale(.98)}
+}
+
+#app :is(#practice-session,#review-daily-card) .flashcard {height:auto}
+#app .q-shell .q-content .controls:empty {display:none}
+#app .q-shell .q-content .controls:has(#mc-submit,#tz-check) {justify-content:flex-end}
+#app .q-shell:has(#mc-submit,#tz-check) #qs-next:not(:disabled) {background:var(--surface);color:var(--ink);border-color:var(--border)}
+#app .q-nav .btn:disabled {opacity:.48;box-shadow:none}

@@ -499,8 +499,8 @@ function renderReviewSession() {
   c.fsrsPreviewId = (c.fsrsPreviewId || 0) + 1;
   const zhFirst = c.side === 'zh';
   containerEl.replaceChildren(el(`<div>
-      <h2>複習中</h2>
-      <div class="status" id="r-status">第 ${daily.idx + 1} / ${daily.cards.length} 字</div>
+      <div class="flow-head"><div class="status" role="status" id="r-status">複習中 · 第 ${daily.idx + 1} / ${daily.cards.length} 字</div>
+        <button class="btn subtle" id="btn-stop">暫停複習</button></div>
       <div class="flashcard" id="r-card" title="點一下翻面">
         <span class="badge lv${c.word.level}">${c.word.level <= 6 ? 'Lv' + c.word.level : '補充'}</span>${examStarCount(c.word) ? `<span class="badge exam-badge stars" aria-label="考題星級 ${examStarCount(c.word)} 星">${starsSvg(examStarCount(c.word), 11)}</span>` : ''}
         <div class="word" id="r-word">${zhFirst ? escapeHtml(zhLines(c.word.dictBrief || c.word.senses.join('；') || c.word.word)) : escapeHtml(c.word.word)}</div>
@@ -513,7 +513,7 @@ function renderReviewSession() {
       </div>
       ${gradeControlsFor(c)}
       <p class="muted hint fsrs-due hidden" id="fsrs-preview-box">計算中…</p>
-      <button class="btn subtle" id="btn-stop">暫停（下次繼續）</button></div>`));
+      </div>`));
 
   containerEl.querySelector('#btn-flip').addEventListener('click', flip);
   containerEl.querySelector('#r-card').addEventListener('click', (e) => {

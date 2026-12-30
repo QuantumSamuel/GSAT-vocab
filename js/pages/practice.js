@@ -158,6 +158,7 @@ function renderChooser(main) {
   // 到期數／錯題數到位後就地升級成更該先做的那一項——與下方 fillExamBadge 同一套路。
   main.replaceChildren(el(`
     <section class="card pt-rec-card">
+      <h1 class="flow-title">練習中心</h1>
       <a class="pt-card pt-card--rec" id="pt-recommend" href="#/study">
         <span class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></svg></span>
         <span class="pt-rec-body">
@@ -492,7 +493,7 @@ async function renderSession(main) {
 
   const page = el(`
     <section class="card" id="practice-session">
-      <div class="status" id="p-status">尚未開始</div>
+      <div class="flow-head"><div class="status" id="p-status" role="status">尚未開始</div><button class="btn subtle" id="btn-end">結束練習</button></div>
       <div class="finish hidden" id="p-finish">這個範圍的單字已全部出現完畢！可結束練習，或按上一個回顧。</div>
       <div class="flashcard" id="flashcard" title="點一下切換中/英；長按看完整中文釋義">
         <span class="badge" id="p-badge"></span>
@@ -503,14 +504,13 @@ async function renderSession(main) {
       <p class="muted hint">點一下／空白鍵＝翻面 · 連續點兩下／長按／F 鍵＝完整中文 · 左右滑動或方向鍵＝換字 · ${iconInline(ICONS.volume, 13)}＝朗讀</p>
       <div class="controls">
         <button class="btn" id="btn-prev">${ICONS.chevronLeft} 上一個</button>
-        <button class="btn primary" id="btn-toggle">切換 中/英</button>
-        <button class="btn" id="btn-next">下一個 ${ICONS.chevronRight}</button>
+        <button class="btn" id="btn-toggle">翻面</button>
+        <button class="btn primary" id="btn-next">下一個 ${ICONS.chevronRight}</button>
       </div>
       <div class="controls">
         ${session.mode !== 'wordbook' ? `<button class="btn ${guest ? 'btn-locked' : ''}" id="btn-wb">加入單詞本</button>` : ''}
         <button class="btn ${guest ? 'btn-locked' : ''}" id="btn-plan">加入複習計劃</button>
       </div>
-      <button class="btn subtle" id="btn-end">結束練習</button>
     </section>`);
 
   // 長按卡片＝完整釋義（2.1.0）；左右滑動換字（3.0.1）
@@ -700,6 +700,7 @@ function updateCard() {
   // 內容切換依賴動畫計時器，凍結／除頻環境下會停在半翻狀態；本版一律先換內容，
   // 動畫只是裝飾，不再有任何計時器路徑。設置頁三款（立體翻轉／輕柔淡入／彈性活潑）
   // 統一播同一個 d3 視覺，不再依款分流（5.1.1 B2 的既定決定）。
+  page.querySelector('#btn-toggle').textContent = entry.side === 'en' ? '看中文' : '看英文';
   const cardKey = `${session.idx}:${entry.side}:${entry.zhDetail}`;
   // 發音鈕永遠即時更新（3.0.2 修正：中文面也要看得到）
   page.querySelector('#p-speak').innerHTML = speakBtn(w.word);

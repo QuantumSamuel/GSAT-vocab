@@ -8,7 +8,7 @@
 // 登出清 owner 分片：帳戶資料在 IndexedDB（非本快取）；公開 APP_SHELL 保留。
 // ============================================================
 const VERSION = '7.8.0';
-const CACHE = 'vocab2-' + VERSION + '-h3.3';
+const CACHE = 'vocab2-' + VERSION + '-h3.4';
 
 const APP_SHELL = [
   './',
