@@ -17,7 +17,7 @@
 import { getWords, loadWords } from '../services/vocab.js';
 import { loadExam } from '../services/vocab.js';
 import { el, escapeHtml, emptyState, openDialog } from '../core/ui.js';
-import { mountShell, mountCompletion, shuffle } from './shell.js';
+import { mountShell, mountResultAction, mountCompletion, shuffle } from './shell.js';
 import { clearBackHandler } from '../core/router.js';
 import { makeCombo } from '../core/motion.js';
 import { addEvent } from '../services/store.js';
@@ -236,7 +236,7 @@ export async function renderMatching(main, typeLabel = '配對') {
           </div>
         </div>
       </div>
-      <div class="controls"><button class="btn primary" id="mc-start">開始練習</button></div>
+      <div class="controls setup-actions"><button class="btn primary" id="mc-start">開始練習</button></div>
       <p class="warning" id="mc-warn"></p>
       <div id="mc-insufficient"></div>
     </section>`));
@@ -489,7 +489,7 @@ function renderQuestion(main) {
       done.className = 'btn primary';
       done.textContent = '查看成績';
       done.addEventListener('click', () => finishMatching(main, () => { run = null; renderMatching(main); }));
-      shell.content.querySelector('.controls').appendChild(done);
+      mountResultAction(shell.content, done);
     }
   } else {
     shell.content.querySelectorAll('.match-card').forEach((c) => {
@@ -534,7 +534,7 @@ function renderQuestion(main) {
         done.textContent = '查看成績';
         // Pool A 複核：「再練一次」必須清 run——否則同型 run 被保留、跳回舊場景終點頁
         done.addEventListener('click', () => finishMatching(main, () => { run = null; renderMatching(main); }));
-        shell.content.querySelector('.controls').appendChild(done);
+        mountResultAction(shell.content, done);
       }
     });
   }

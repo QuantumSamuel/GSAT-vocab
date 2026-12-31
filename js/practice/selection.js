@@ -31,7 +31,7 @@
 //   文意選填走 showDiscourseCompletion（整篇作答的形狀限制，見各函式上方說明）
 // ============================================================
 import { el, escapeHtml, emptyState, openDialog, toast } from '../core/ui.js';
-import { mountShell, mountCompletion, shuffle, flashFeedback } from './shell.js';
+import { mountShell, mountResultAction, mountCompletion, shuffle, flashFeedback } from './shell.js';
 import { clearBackHandler } from '../core/router.js';
 import { makeCombo } from '../core/motion.js';
 import { addEvent, bumpMistake, recordMistake } from '../services/store.js';
@@ -410,7 +410,7 @@ export async function renderSelection(main, subtypeLabel = '選擇') {
           </div>
         </div>
       </div>
-      <div class="controls"><button class="btn primary" id="sel-start">開始練習</button></div>
+      <div class="controls setup-actions"><button class="btn primary" id="sel-start">開始練習</button></div>
       <p class="warning" id="sel-warn"></p>
     </section>`));
 
@@ -560,7 +560,7 @@ function appendDoneButton(container, onDone) {
   done.className = 'btn primary';
   done.textContent = '查看成績';
   done.addEventListener('click', onDone);
-  container.appendChild(done);
+  mountResultAction(container, done);
 }
 
 // ---------- 提前結束（共用基建第 4 項） ----------

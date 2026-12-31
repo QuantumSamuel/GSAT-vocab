@@ -121,11 +121,12 @@ export async function renderStudy(main) {
         <!-- 5.1.2 A-1／A-2（用戶 2026-10-07 核准）：頁內大標題與定位說明行全數移除——
              頂欄 chrome-bar 已顯示頁名「學習」，頁內再放一次是重複；說明行屬操作提示，
              移到下方設定列的說明文字即可，不再另立一段。 -->
+        <h1 class="flow-title">學習設定</h1>
         <div class="settings-list" id="study-settings"></div>
-        <div class="controls">
+        <div class="controls setup-actions">
           <button class="btn primary" id="study-start">開始學習</button>
         </div>
-        <p class="warning" id="study-warn"></p>
+        <p class="warning" role="status" id="study-warn"></p>
       </section>
       <!-- 5.1.1 S1：即時預覽卡（樣品 M4，accent 邊框）；手機單欄時退到設定下方 -->
       <aside class="card study-preview" id="study-preview">

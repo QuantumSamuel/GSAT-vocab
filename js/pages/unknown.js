@@ -152,13 +152,13 @@ async function renderUnknownBody(main) {
   const pickBtn = '<button class="btn" id="btn-pick-presets">從檔案庫中選擇</button>';
   const bookTools = books.length || groups.length ? `
       <div class="wb-toolbar">
-        <button class="btn ${importOpen ? 'marked' : ''}" id="btn-import" aria-label="導入單字" title="導入單字">${IMPORT_SVG} 導入單字</button>
+        <button class="btn primary ${importOpen ? 'marked' : ''}" id="btn-import" aria-label="導入單字" title="導入單字">${IMPORT_SVG} 導入單字</button>
         <button class="btn" id="btn-add-group">新增分組</button>
         <button class="btn" id="btn-export-books">匯出全部（CSV）</button>
         ${pickBtn}
       </div>` : `
       <div class="wb-toolbar">
-        <button class="btn ${importOpen ? 'marked' : ''}" id="btn-import" aria-label="導入單字" title="導入單字">${IMPORT_SVG} 導入單字</button>
+        <button class="btn primary ${importOpen ? 'marked' : ''}" id="btn-import" aria-label="導入單字" title="導入單字">${IMPORT_SVG} 導入單字</button>
         <button class="btn" id="btn-add-group">新增分組</button>
         ${pickBtn}
       </div>`;
@@ -253,7 +253,7 @@ async function renderUnknownBody(main) {
       ` : `
         <p class="muted">還沒有不會單字。到「查詢」搜尋單字後加入複習計劃，或在「練習」中加入單詞本。</p>
       `}
-      <h3 class="section-title">單詞本</h3>
+      <h1 class="flow-title">我的單詞本</h1>
       ${bookTools}
       ${importPanel}
       ${books.length || groups.length ? groupHtml : '<p class="muted small note-tight">尚無單詞本；可在練習結束時保存，或用「導入單字」批量建立。</p>'}

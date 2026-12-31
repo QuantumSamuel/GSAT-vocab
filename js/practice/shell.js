@@ -16,6 +16,19 @@ import { replay } from '../core/motion.js';
 import { dropConfetti } from '../core/celebrate.js';
 import { setBackHandler, clearBackHandler } from '../core/router.js';
 
+export function mountResultAction(container, button) {
+  const nav = container.closest('.q-shell')?.querySelector('.q-nav');
+  const next = nav?.querySelector('#qs-next');
+  if (!next) {
+    container.appendChild(button);
+    return;
+  }
+  nav.querySelector('.result-action')?.remove();
+  button.classList.add('result-action');
+  next.hidden = true;
+  nav.appendChild(button);
+}
+
 /**
  * 建立並掛載 Question Shell。
  * opts: { typeLabel, cur, total, main, onPrev, onNext, canPrev, canNext, onQuit,
@@ -34,13 +47,14 @@ export function mountShell(main, opts) {
           <div class="q-progress-bar"><span id="qs-bar" style="width:0%"></span></div>
           <span class="q-progress-num" id="qs-num"></span>
           ${opts.combo ? '<span class="q-combo" id="qs-combo" aria-live="polite"></span>' : ''}
+          <button class="btn subtle btn-quit" id="qs-quit" ${opts.onQuit ? '' : 'hidden'}>提前結束</button>
         </div>
         <div class="q-content" id="qs-content"></div>
-        <div class="q-feedback-row"><div class="q-feedback" id="qs-feedback"></div></div>
-        <div class="q-nav">
+        <div class="q-feedback-row"><div class="q-feedback" id="qs-feedback" role="status" aria-live="polite"></div></div>
+        <div class="q-nav" role="group" aria-label="題目導覽">
           <button class="btn q-nav-btn" id="qs-prev" ${opts.canPrev ? '' : 'disabled'}>${ICONS.chevronLeft} 上一題</button>
           <button class="btn primary q-nav-btn" id="qs-next" ${opts.canNext ? '' : 'disabled'}>下一題 ${ICONS.chevronRight}</button>
-          <button class="btn btn-quit" id="qs-quit" ${opts.onQuit ? '' : 'hidden'}>提前結束</button>
+
         </div>
       </div>
     </section>`));
@@ -146,6 +160,7 @@ export function mountCompletion(main, opts) {
             <div class="srs-box"><div class="num">${escapeHtml(String(s.num))}</div><div class="label">${escapeHtml(s.label)}</div></div>`).join('')}
         </div>
         <div class="c-actions">
+          <a class="btn subtle" href="#/practice">返回練習</a>
           ${canRetry ? '<button class="btn primary" id="c-wrong">錯題重練（' + wrongCount + '）</button>' : ''}
           <button class="btn ${canRetry ? '' : 'primary'}" id="c-again">再練一次</button>
         </div>

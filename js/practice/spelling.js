@@ -20,7 +20,7 @@
 // ============================================================
 import { getWords, loadWords } from '../services/vocab.js';
 import { el, escapeHtml, openDialog, toast } from '../core/ui.js';
-import { mountShell, mountCompletion, shuffle } from './shell.js';
+import { mountShell, mountResultAction, mountCompletion, shuffle } from './shell.js';
 import { clearBackHandler } from '../core/router.js';
 import { makeCombo } from '../core/motion.js';
 import { mountSentence, tokenize, wireWordActions, alignBlanks } from './translate-engine.js';
@@ -109,7 +109,7 @@ async function renderWordSpellSetup(main, subtype, label) {
           </div>
         </div>
       </div>
-      <div class="controls"><button class="btn primary" id="sp-start">開始練習</button></div>
+      <div class="controls setup-actions"><button class="btn primary" id="sp-start">開始練習</button></div>
       <p class="warning" id="sp-warn"></p>
     </section>`));
 
@@ -558,7 +558,7 @@ function runWordSpell(main, qs, opts = {}) {
         done.className = 'btn primary';
         done.textContent = '查看成績';
         done.addEventListener('click', () => showCompletion(list));
-        shell.content.querySelector('#sp-hint').after(done);
+        mountResultAction(shell.content, done);
       } else if (hint) {
         // 5.0.4 D：提示改成「下一步是什麼」，讓 Enter＝下一題不靠猜
         hint.textContent = '這個字完成了：按 Enter 換下一題（Backspace 已鎖定，不能再改）。';
@@ -579,7 +579,7 @@ function runWordSpell(main, qs, opts = {}) {
         done.className = 'btn primary';
         done.textContent = '查看成績';
         done.addEventListener('click', () => showCompletion(list));
-        shell.content.querySelector('#sp-hint').after(done);
+        mountResultAction(shell.content, done);
       }
       return;
     }
@@ -1071,7 +1071,7 @@ function runZh2EnSession(main, { specs, allBlank, isAi, srcTag }) {
       if (idx < specs.length - 1) { idx++; renderQ(); return; }
       showCompletion();
     });
-    host.appendChild(done);
+    mountResultAction(host, done);
   };
 
   renderQ();

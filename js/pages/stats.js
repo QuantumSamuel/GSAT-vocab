@@ -130,7 +130,7 @@ export async function renderStats(main) {
     heatCols += `<div class="heat-col-wrap">${label}<div class="heat-col">${col}</div></div>`;
   }
 
-  // ---- 5.0.x 圖一：未來 14 天複習負載（spec 第 4 節）----
+  // ---- 5.0.x 圖一：未來 14 天到期字數（spec 第 4 節）----
   // 資料＝現有 SRS 排程的 dueAt 分箱：今天（已過期也計入今天）＋未來 13 天。
   // 沒有任何排程時整張圖不渲染（走 emptyState），避免出現一排 0 的空長條圖。
   const load14 = Array.from({ length: 14 }, () => 0);
@@ -156,7 +156,7 @@ export async function renderStats(main) {
   // 定義＝「進入 14 天階段後的**首次**複習通過率」。
   // 做法：把 events 的 review 紀錄**重播一次 SRS 狀態機**（答對推進一階、答錯回第 0 階，
   //   與 store.js 的 gradeReview 同一規則），某字第一次推進到最後一階（＝14 天那一階）
-  //   就視為「進入 14 天階段」；其後的**第一次**複習評分即這個字的成熟首次複習。
+  //   就視為「進入 14 天階段」；其後的<strong>第一次</strong>複習評分即這個字的成熟首次複習。
   // 為什麼要重播狀態機：events 只記「有沒有記住」、不記階段；用「連續答對次數」推成熟點
   //   與實際 SRS 完全一致，用時間間隔推則會被中途答錯拖走而算錯。
   //   階數與「複習強度」無關（輕鬆／標準／紮實都是 4 階，只是天數不同）。
@@ -222,11 +222,22 @@ export async function renderStats(main) {
   }).join('');
 
   const page = el(`
-    <div class="stats-layout">
-    <!-- 5.1.1 T1：熱力圖移到 stats-layout 第一位（樣品 M6：打卡記錄先於數字摘要）；
-         同時加 st-full——15 週的熱力圖在雙欄半寬會擠到要橫向捲動，全寬才讀得完 -->
-    <section class="card st-full">
-      <h2>學習熱力圖（近 15 週）</h2>
+    <div class="stats-layout hub">
+    <section class="st-full hub-summary">
+      <h1>學習統計</h1>
+      <div class="stat-tiles">
+        <div class="stat-tile"><div class="stat-tile-num">${cardsToday}</div><div class="stat-tile-label">今日練習卡</div></div>
+        <div class="stat-tile"><div class="stat-tile-num">${cardsWeek}</div><div class="stat-tile-label">本週練習卡</div></div>
+        <div class="stat-tile"><div class="stat-tile-num">${rate === null ? '—' : rate + '%'}</div><div class="stat-tile-label">複習答對率</div><div class="stat-tile-sub">共 ${reviewTotal} 次</div></div>
+        <div class="stat-tile"><div class="stat-tile-num">${translateCount}</div><div class="stat-tile-label">翻譯題提交</div></div>
+        <div class="stat-tile"><div class="stat-tile-num">${streak}</div><div class="stat-tile-label">連續學習天數</div></div>
+        <div class="stat-tile"><div class="stat-tile-num">${quizTotal === 0 ? '—' : (quizTotal < 10 ? `${quizRate}%` : `${quizRate}%`)}</div><div class="stat-tile-label">題型練習答對率</div><div class="stat-tile-sub">共 ${quizTotal} 次${quizTotal > 0 && quizTotal < 10 ? " · 樣本少" : ""}</div></div>
+      </div>
+
+    </section>
+
+    <section class="card hub-heat">
+      <h2>近 15 週活動</h2>
       <div class="heat">
         <div class="heat-dow"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span>日</span></div>
         <div class="heat-body">${heatCols}</div>
@@ -236,12 +247,12 @@ export async function renderStats(main) {
         <span class="heat-cell h1"></span><span class="heat-cell h2"></span><span class="heat-cell h3"></span><span class="heat-cell h4"></span>
         <span>多（當天活動次數）</span>
       </p>
-      <p class="muted small note-tight">顏色越深＝當天活動越多（練習＋複習＋翻譯）。</p>
+      <p class="muted small note-tight">包含練習、複習與翻譯。</p>
     </section>
 
     <!-- 5.1.1 T2：單字三桶（樣品 M6 的 .buckets）；也給 st-full——三桶要並排比對，半寬會擠成一欄 -->
-    <section class="card st-full">
-      <h2>單字三桶</h2>
+    <section class="card hub-groups">
+      <h2>單字熟悉度</h2>
       <div class="buckets">
         ${buckets.map((b) => `
         <button type="button" class="bucket ${b.cls}" data-bucket="${b.id}" aria-expanded="false">
@@ -250,22 +261,12 @@ export async function renderStats(main) {
           <div class="bkt-sub muted small">${b.sub}</div>
         </button>`).join('')}
       </div>
-      <p class="muted small note-tight">點桶展開單字清單，可以直接開練；待加強是考前衝刺的首選。</p>
+      <p class="muted small note-tight">選擇一組查看單字或開始練習。</p>
       <p class="muted small" id="bkt-note" hidden></p>
       <div id="bkt-detail" hidden></div>
     </section>
 
-    <section class="card st-full">
-      <div class="stat-tiles">
-        <div class="stat-tile"><div class="stat-tile-num">${cardsToday}</div><div class="stat-tile-label">今日練習卡</div></div>
-        <div class="stat-tile"><div class="stat-tile-num">${cardsWeek}</div><div class="stat-tile-label">本週練習卡</div></div>
-        <div class="stat-tile"><div class="stat-tile-num">${rate === null ? '—' : rate + '%'}</div><div class="stat-tile-label">複習答對率</div><div class="stat-tile-sub">共 ${reviewTotal} 次</div></div>
-        <div class="stat-tile"><div class="stat-tile-num">${translateCount}</div><div class="stat-tile-label">翻譯題提交</div></div>
-        <div class="stat-tile"><div class="stat-tile-num">${streak}</div><div class="stat-tile-label">連續學習天數</div></div>
-        <div class="stat-tile"><div class="stat-tile-num">${quizTotal === 0 ? '—' : (quizTotal < 10 ? `${quizRate}%（樣本少）` : `${quizRate}%`)}</div><div class="stat-tile-label">題型練習答對率</div><div class="stat-tile-sub">共 ${quizTotal} 次</div></div>
-      </div>
-      <p class="muted">※ 練習量自 2.0.13、畢業字數自 3.0.3 起記錄。</p>
-    </section>
+
 
     <section class="card">
       <h2>未來 14 天複習負載</h2>
@@ -274,7 +275,7 @@ export async function renderStats(main) {
     </section>
 
     <section class="card">
-      <h2>真實記得率（True Retention）</h2>
+      <h2>真實記得率</h2>
       ${trTotal ? `<div class="tr-pair">
         <div class="tr-box"><div class="num">${rate === null ? '—' : rate + '%'}</div><div class="label">全期複習答對率（${reviewTotal} 次）</div></div>
         <div class="tr-box"><div class="num">${trRate}%</div><div class="label">成熟字真實記得率（${trPass} / ${trTotal} 字）</div></div>
@@ -287,7 +288,7 @@ export async function renderStats(main) {
     <section class="card">
       <h2>等級掌握度</h2>
       ${masteryRows}
-      <p class="muted small note-tight">灰＝未學 · 藍＝學習中（在複習計劃） · 深色＝已畢業（3.0.3 起記錄）。滑過長條看數字，右側為「已畢業／全部」字數。</p>
+      <p class="muted small note-tight">長條依序為未學、學習中、已畢業。右側為畢業字數／總字數。</p>
     </section>
 
     <section class="card">
@@ -296,14 +297,14 @@ export async function renderStats(main) {
       ${marks.length ? `<h3>複習階段分布</h3>${stageRows}` : '<p class="muted">尚無資料。</p>'}
     </section>
 
-    <section class="card">
-      <h2>單詞本</h2>
+    <section class="card st-full">
+      <h2>單詞本與匯出</h2>
       <p>共 ${books.length} 本，合計 ${books.reduce((s, b) => s + b.wordIds.length, 0)} 字。</p>
       <div class="controls controls-start">
         <button class="btn" id="btn-export-unknown">匯出不會單字（CSV）</button>
         <button class="btn" id="btn-export-events">匯出學習紀錄（CSV）</button>
       </div>
-      <p class="muted">CSV 可用 Excel 直接開啟。</p>
+      <p class="muted">CSV 可用 Excel 開啟。練習量自 2.0.13、畢業字數自 3.0.3 起記錄。</p>
     </section>
     </div>`);
 

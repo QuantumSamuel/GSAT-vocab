@@ -23,12 +23,13 @@ export async function renderLookup(main) {
 
   const page = el(`
     <section class="card">
+      <h1 class="flow-title">單字查詢</h1>
       <div class="search-row">
-        <input type="text" id="lookup-input" placeholder="輸入英文單字，按 Enter 查詢"
+        <input type="text" id="lookup-input" aria-label="查詢英文單字" placeholder="輸入英文單字，按 Enter 查詢"
                autocomplete="off" spellcheck="false" inputmode="search" autocapitalize="off" autocorrect="off" enterkeyhint="search">
         <button class="btn primary" id="btn-search">查詢</button>
       </div>
-      <p class="warning" id="lookup-warning"></p>
+      <p class="warning" id="lookup-warning" role="status"></p>
       <div id="lookup-result"></div>
     </section>`);
 
