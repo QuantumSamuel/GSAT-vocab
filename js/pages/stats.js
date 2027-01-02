@@ -60,6 +60,7 @@ export async function renderStats(main) {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const startOfWeek = startOfToday - ((now.getDay() + 6) % 7) * 86400000; // 週一為一週之始
+  const weekCounts = Array(7).fill(0);
   let cardsToday = 0, cardsWeek = 0, cardsAll = 0;
   let reviewTotal = 0, reviewGood = 0, translateCount = 0;
   let quizTotal = 0, quizGood = 0; // 4.1.1：題型練習作答（extra={q,ok}）
@@ -68,7 +69,10 @@ export async function renderStats(main) {
     if (e.type === 'card') {
       cardsAll++;
       if (t >= startOfToday) cardsToday++;
-      if (t >= startOfWeek) cardsWeek++;
+      if (t >= startOfWeek && t <= now.getTime()) {
+        cardsWeek++;
+        weekCounts[(new Date(t).getDay()+6)%7]++;
+      }
     } else if (e.type === 'review') {
       reviewTotal++;
       if (e.extra === true) reviewGood++;
@@ -221,6 +225,9 @@ export async function renderStats(main) {
       </div>`;
   }).join('');
 
+  const through = (now.getDay()+6)%7;
+  const peak = Math.max(1,...weekCounts);
+  const points = weekCounts.slice(0,through+1).map((v,i)=>[i*100,94-84*v/peak]);
   const page = el(`
     <div class="stats-layout hub">
     <section class="st-full hub-summary">
@@ -236,6 +243,16 @@ export async function renderStats(main) {
 
     </section>
 
+    <section class="st-full native-chart">
+      <h2>本週每日練習卡</h2>
+      <svg aria-hidden="true" viewBox="0 0 600 100" preserveAspectRatio="none">
+        <defs><linearGradient id="weekly-fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+        <polygon points="0,100 ${points.join(' ')} ${through*100},100" fill="url(#weekly-fill)"/>
+        <polyline points="${points.join(' ')}" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"/>
+        ${points.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="currentColor"/>`).join('')}
+      </svg>
+      <div>${weekCounts.map((v,i)=>`<span>週${'一二三四五六日'[i]}<b>${i>through?'—':v}</b></span>`).join('')}</div>
+    </section>
     <section class="card hub-heat">
       <h2>近 15 週活動</h2>
       <div class="heat">

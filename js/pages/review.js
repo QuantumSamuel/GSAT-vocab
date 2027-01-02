@@ -753,6 +753,13 @@ export async function renderReviewManage(main) {
   // 年／月由 mountCalendar 自行取用 month 參數，故此處不再展開 y／mo
 
   // ---- 選中日期的單字列 ----
+  const selectedDay = new Date(mgmtDate+'T12:00:00');
+  const week = Array.from({length:7}, (_,i) => {
+    const d = new Date(selectedDay);
+    d.setDate(d.getDate() - (d.getDay()+6)%7 + i);
+    const key = dateKey(d);
+    return `<button type="button" data-day="${key}" aria-label="${key}" aria-pressed="${key===mgmtDate}">${'一二三四五六日'[i]}<span>${d.getMonth()+1}/${d.getDate()}</span></button>`;
+  }).join('');
   const listWords = perDay.get(mgmtDate) || [];
   const label = mgmtDate === todayK ? '今天' : mgmtDate;
   const rows = listWords.map((x) => {
@@ -790,6 +797,7 @@ export async function renderReviewManage(main) {
       <section class="review-main-card hub-summary">
         <div id="review-daily-card"></div>
       </section>
+      <div class="native-week" role="group" aria-label="本週複習日期">${week}</div>
       <section class="card hub-calendar">
         <div id="review-cal-card"></div>
         <p class="muted small note-below">選擇日期查看單字。更改日期或移除單字會立即生效。</p>
@@ -827,6 +835,14 @@ export async function renderReviewManage(main) {
     mgmtDate = key;
     renderReviewManage(main);
   };
+  main.querySelector('.native-week').addEventListener('click', event => {
+    const key = event.target.closest('[data-day]')?.dataset.day;
+    if (!key) return;
+    calSelected = key;
+    calMonth = new Date(key+'T12:00:00');
+    calMonth.setDate(1);
+    manageSelect(key);
+  });
   await renderDailyTask(main.querySelector('#review-daily-card'), main.querySelector('#review-cal-card'));
 
   // ---- 單字列事件 ----

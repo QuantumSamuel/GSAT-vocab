@@ -252,7 +252,7 @@ export async function renderHome(main) {
     <!-- 5.1.3：公告容器。內容由 paintAnnouncements 畫（整頁重畫與還原鈕共用同一支） -->
     <div id="ann-box"></div>
     <section class="card home-hero" id="home-hero">
-      <h2 class="home-hero-title">今天先複習</h2>
+      <h2 class="home-hero-title">今日學習</h2>
       <p class="hero-lead" id="home-personal-summary" role="status">${guest ? '登入並完成一次詞彙診斷後，才會安排每日任務。' : (noPro ? '每日任務屬 Pro 功能；未升級時不顯示個人化每日任務。' : '正在確認帳戶計畫…')}</p>
       <div class="hero-stats" id="home-hero-stats" hidden>
         <div class="hero-stat"><span class="hero-stat-n accent" id="hero-stat-done">—</span><span class="hero-stat-k">已完成／總數</span></div>
@@ -442,6 +442,7 @@ async function fillPersonalPlan(main, guest, noPro) {
     reviewEl.textContent=String(review);
     newEl.textContent=String(newWords);
     const pct=total?Math.min(100,Math.round((completed/total)*100)):0;
+    stats.style.setProperty('--completion', pct+'%');
     progress.setAttribute('aria-valuenow',String(pct));
     progress.setAttribute('aria-valuetext',`已完成 ${completed}／${total} 字`);
     progress.classList.toggle('is-complete',total>0 && completed>=total);

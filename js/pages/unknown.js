@@ -256,7 +256,8 @@ async function renderUnknownBody(main) {
       <h1 class="flow-title">我的單詞本</h1>
       ${bookTools}
       ${importPanel}
-      ${books.length || groups.length ? groupHtml : '<p class="muted small note-tight">尚無單詞本；可在練習結束時保存，或用「導入單字」批量建立。</p>'}
+      <div class="native-books"><div class="native-folders">${books.length || groups.length ? groupHtml : '<p class="muted small note-tight">尚無單詞本；可在練習結束時保存，或用「導入單字」批量建立。</p>'}
+      </div></div>
       ${sixKHtml}
       ${presetsHtml}
     </section>
@@ -269,6 +270,16 @@ async function renderUnknownBody(main) {
       <button class="btn" id="btn-goto-review">前往複習頁管理</button>
     </section>
     </div>`);
+
+  const split = page.querySelector('.native-books');
+  const opened = split.querySelector('.wb-card.expanded');
+  if (opened) {
+    const detail = opened.querySelector('.wb-detail');
+    const heading = document.createElement('h2');
+    heading.textContent = opened.querySelector('.wb-name').textContent;
+    detail.prepend(heading);
+    split.append(detail);
+  }
 
   // ================= 事件：練習入口 =================
   const btnAll = page.querySelector('#btn-practice-unknown');
